@@ -582,9 +582,9 @@
       "id": "servicenow",
       "name": "ServiceNow",
       "tier": "additional",
-      "ats": "smartrecruiters",
-      "board": "ServiceNow",
-      "career_url": "https://careers.smartrecruiters.com/ServiceNow"
+      "ats": "sitemap",
+      "sitemap": "https://careers.servicenow.com/sitemap.xml",
+      "career_url": "https://careers.servicenow.com/jobs/"
     },
     {
       "id": "workday-early-career",
