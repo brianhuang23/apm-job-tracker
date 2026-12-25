@@ -1565,7 +1565,9 @@
         "https://raw.githubusercontent.com/sndsh404/summer-2027-internships/main/README.md"
       ],
       "tier": "additional",
-      "aggregator": true
+      "aggregator": true,
+      "enabled": false,
+      "note": "Took about 9 of 11 minutes per run, never produced a match, and 46 of its postings could not be read on every run. Off since 2026-12-25."
     },
     {
       "id": "simplify-summer-2027",
