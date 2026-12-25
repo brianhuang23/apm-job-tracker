@@ -209,6 +209,12 @@ US_STATE_ABBREVIATION = re.compile(
     r"MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)"
     r"(?![A-Za-z])",
 )
+# Workday address slugs drop the comma: "Malvern PA". DE and IN are left out because
+# feeds also use them for Germany and India.
+US_STATE_AT_END = re.compile(
+    r"[A-Za-z.]\s+(?:AL|AK|AZ|AR|CA|CO|CT|FL|GA|HI|ID|IL|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|"
+    r"ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\s*(?=$|[;|])"
+)
 CA_PROVINCE_ABBREVIATION = re.compile(
     r"(?:,|\s-)\s*(?:ON|BC|QC|AB|MB|NS|NB|SK|NL|PE|PEI)(?![A-Za-z])",
 )
@@ -216,7 +222,7 @@ US_CODE = re.compile(r"(?<![A-Za-z])(?:US|USA)(?![A-Za-z])")
 CA_CODE = re.compile(r"(?<![A-Za-z])CAN(?![A-Za-z])")
 REMOTE = re.compile(r"\b(?:remote|work\s+from\s+home|home[ -]based|virtual|distributed|anywhere)\b", re.IGNORECASE)
 GENERIC_LOCATION = re.compile(
-    r"^(?:\d+\s+locations?|multiple\s+locations?|various(?:\s+locations?)?|remote|hybrid|flexible|"
+    r"^(?:\d+\s+locations?|multiple\s+(?:locations?|cities)|various(?:\s+locations?)?|remote|hybrid|flexible|"
     r"n/?a|tbd|anywhere|global|worldwide|[\s,;/|-]*)$",
     re.IGNORECASE,
 )
@@ -246,7 +252,7 @@ def location_evidence(location: str, country_codes: tuple[str, ...] = (), remote
             countries.add("CA")
     if CA_PATTERN.search(text) or CA_PROVINCE_ABBREVIATION.search(text) or CA_CODE.search(text):
         countries.add("CA")
-    if US_PATTERN.search(text) or US_CODE.search(text):
+    if US_PATTERN.search(text) or US_CODE.search(text) or ("CA" not in countries and US_STATE_AT_END.search(text)):
         countries.add("US")
     if US_STATE_ABBREVIATION.search(text):
         # ", CA" usually means California, but Canadian feeds also emit "Toronto, ON, CA".
