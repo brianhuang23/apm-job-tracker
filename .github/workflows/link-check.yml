@@ -1,0 +1,38 @@
+name: Link Check
+
+on:
+  # Runs right after each scrape, so results are ready for the evening review.
+  workflow_run:
+    workflows: ["APM Notifier"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: link-check
+  cancel-in-progress: false
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+      - name: Test the checker
+        run: python3 -m unittest tests.test_linkcheck -q
+      - name: Check saved links
+        run: python3 -m apm_notifier.linkcheck --minutes 35
+      - name: Publish results
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "apm-notifier"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/link_status.csv results/link_check_summary.json
+          git commit -m "Update link check $(date -u +%Y-%m-%d)" || exit 0
+          git pull --rebase origin main
+          git push

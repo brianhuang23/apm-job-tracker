@@ -2,8 +2,9 @@ name: APM Notifier
 
 on:
   schedule:
-    # Once a day at 11:00 UTC (6:00am ET), ahead of the 7:46am ET sheet scan.
-    - cron: "0 11 * * *"
+    # Asked for at 10:17pm ET. GitHub has been starting it 5-9 hours late, and it must
+    # land before the 7:46am ET sheet scan.
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       send_test_notification:
