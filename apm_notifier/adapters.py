@@ -1009,7 +1009,9 @@ class DescriptionFetcher:
         text = plain_text(re.sub(r"<(?:nav|header|footer)\b.*?</(?:nav|header|footer)>", " ", response.text, flags=re.IGNORECASE | re.DOTALL))
         if len(text) < 400:
             return DescriptionResult(text="", note="page did not contain a readable description")
-        return DescriptionResult(text=text[:20_000])
+        # ServiceNow states the city only in the page title: "Role, Dublin | ServiceNow Careers".
+        titled = re.search(r"<title[^>]*>[^<]*,\s*([^,<|]+?)\s*\|\s*ServiceNow Careers\s*</title>", response.text, re.IGNORECASE)
+        return DescriptionResult(text=text[:20_000], location=unescape(titled.group(1)) if titled else "")
 
 
 def enrich(job: Job, detail: DescriptionResult) -> Job:
