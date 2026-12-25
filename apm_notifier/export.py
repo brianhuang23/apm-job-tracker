@@ -92,7 +92,7 @@ def export_health(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "s
     return path
 
 
-REJECT_COLUMNS = ("company", "title", "location", "reasons", "posting_url", "first_seen", "last_seen", "status")
+REJECT_COLUMNS = ("company", "title", "location", "reasons", "evidence", "posting_url", "first_seen", "last_seen", "status")
 REJECT_TITLE = re.compile(r"\b(?:product|program|apm|pm|tpm|strategy)\b", re.IGNORECASE)
 
 
@@ -106,7 +106,8 @@ def export_rejects(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "
         for row in rows:
             if not (INTERN_MARKER.search(row["title"]) and REJECT_TITLE.search(row["title"])):
                 continue
-            record = {column: row[column] for column in REJECT_COLUMNS}
+            record = {column: row[column] for column in REJECT_COLUMNS if column != "evidence"}
+            record["evidence"] = " | ".join(json.loads(row["matched_quotes"] or "[]"))[:400]
             record["reasons"] = " | ".join(json.loads(row["reasons"] or "[]"))
             writer.writerow(record)
     return path

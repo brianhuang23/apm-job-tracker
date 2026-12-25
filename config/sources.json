@@ -11,7 +11,8 @@
         "product manager intern",
         "program manager intern"
       ],
-      "max_pages": 2
+      "max_pages": 2,
+      "min_hours": 4
     },
     {
       "id": "pointclickcare",
@@ -1931,14 +1932,14 @@
       "discovered_via": "apmlist.com (2026-11-14); board found by probing public ATS APIs"
     },
     {
-      "id": "x-xai",
-      "name": "X (xAI)",
+      "id": "spacex",
+      "name": "SpaceX (incl. xAI)",
       "tier": "additional",
       "ats": "greenhouse",
-      "board": "xai",
-      "career_url": "https://job-boards.greenhouse.io/xai",
-      "added_on": "2026-11-14",
-      "discovered_via": "apmlist.com (2026-11-14); board found by probing public ATS APIs"
+      "board": "spacex",
+      "career_url": "https://job-boards.greenhouse.io/spacex",
+      "added_on": "2026-12-25",
+      "discovered_via": "xAI board returns 404; x.ai careers now opens SpaceX jobs"
     },
     {
       "id": "yahoo",
@@ -2016,6 +2017,56 @@
       "note": "tesla.com careers returns HTTP 403 (Akamai bot wall) to automated clients; not scraped. Simplify covers its internships.",
       "added_on": "2026-11-14",
       "discovered_via": "apmlist.com (2026-11-14)"
+    },
+    {
+      "id": "id-me",
+      "name": "ID.me",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "idmeuniversityrecruiting",
+      "career_url": "https://job-boards.greenhouse.io/idmeuniversityrecruiting",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "discord",
+      "career_url": "https://job-boards.greenhouse.io/discord",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser"
+    },
+    {
+      "id": "brex",
+      "name": "Brex",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "brex",
+      "career_url": "https://job-boards.greenhouse.io/brex",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser"
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "hubspotjobs",
+      "career_url": "https://job-boards.greenhouse.io/hubspotjobs",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser"
+    },
+    {
+      "id": "box",
+      "name": "Box",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "boxinc",
+      "career_url": "https://job-boards.greenhouse.io/boxinc",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser"
     }
   ]
 }

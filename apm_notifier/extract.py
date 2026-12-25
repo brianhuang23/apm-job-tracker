@@ -1270,3 +1270,23 @@ def extract_jobs(
     for job in jobs:
         unique[job.fingerprint] = job
     return tuple(unique.values())
+
+
+class _CountAll(RoleFilter):
+    """Matches every title, so a page's job records can be counted before filtering."""
+
+    def matches(self, title: str) -> bool:
+        return bool(title and title.strip())
+
+
+JOB_IDENTIFIER = re.compile(r"\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}", re.IGNORECASE)
+
+
+def job_record_urls(text: str, content_type: str, source: Source, base_url: str) -> set[str]:
+    """Links to individual postings on a page, whatever their title.
+
+    Zero across several runs means the page could not be read. Menu links are left
+    out because a posting's link carries an identifier and a menu link does not.
+    """
+    found = extract_jobs(text, content_type, source, base_url, _CountAll())
+    return {job.url for job in found if job.url != base_url and JOB_IDENTIFIER.search(urlsplit(job.url).path + "?" + urlsplit(job.url).query)}
