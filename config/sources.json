@@ -2069,6 +2069,62 @@
       "career_url": "https://job-boards.greenhouse.io/boxinc",
       "added_on": "2026-12-25",
       "discovered_via": "coverage audit; board confirmed in a live browser"
+    },
+    {
+      "id": "plaid",
+      "name": "Plaid",
+      "tier": "additional",
+      "ats": "ashby",
+      "board": "plaid",
+      "career_url": "https://jobs.ashbyhq.com/plaid",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "tier": "additional",
+      "ats": "smartrecruiters",
+      "board": "Canva",
+      "career_url": "https://careers.smartrecruiters.com/Canva",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
+    },
+    {
+      "id": "zillow",
+      "name": "Zillow",
+      "tier": "additional",
+      "ats": "workday",
+      "host": "zillow.wd5.myworkdayjobs.com",
+      "tenant": "zillow",
+      "site": "Zillow_Group_External",
+      "career_url": "https://zillow.wd5.myworkdayjobs.com/Zillow_Group_External",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
+    },
+    {
+      "id": "intel",
+      "name": "Intel",
+      "tier": "additional",
+      "ats": "workday",
+      "host": "intel.wd1.myworkdayjobs.com",
+      "tenant": "intel",
+      "site": "External",
+      "career_url": "https://intel.wd1.myworkdayjobs.com/External",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
+    },
+    {
+      "id": "vanguard",
+      "name": "Vanguard",
+      "tier": "additional",
+      "ats": "workday",
+      "host": "vanguard.wd5.myworkdayjobs.com",
+      "tenant": "vanguard",
+      "site": "vanguard_external",
+      "career_url": "https://vanguard.wd5.myworkdayjobs.com/vanguard_external",
+      "added_on": "2026-12-25",
+      "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
     }
   ]
 }
