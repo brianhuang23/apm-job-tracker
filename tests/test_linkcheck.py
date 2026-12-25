@@ -38,6 +38,16 @@ class JudgePage(unittest.TestCase):
         self.assertEqual(judge_page(html, TITLE)[0], OPEN)
 
 
+    def test_block_phrase_inside_script_is_not_a_bot_check(self):
+        html = f"<h1>{TITLE}</h1>{FILL}<a>Apply</a><script>msg='Access Denied'</script>"
+        self.assertEqual(judge_page(html, TITLE)[0], OPEN)
+        self.assertEqual(judge_page(f"<h1>Access Denied</h1>{FILL}", TITLE)[0], UNSURE)
+
+    def test_bracketed_notes_in_saved_title(self):
+        html = f"<h1>Strategy and Product Internship, May-August</h1>{FILL}<a>Apply</a>"
+        self.assertEqual(judge_page(html, "Strategy and Product Internship (NYC, May-Aug)")[0], OPEN)
+
+
 class ApiUrl(unittest.TestCase):
     def test_known_boards(self):
         self.assertEqual(api_url("https://job-boards.greenhouse.io/appian/jobs/8041243"),

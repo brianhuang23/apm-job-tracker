@@ -77,14 +77,16 @@ def _words(value: str) -> set[str]:
 
 def judge_page(html: str, title: str) -> tuple[str, str]:
     """Decide from a rendered page. Pure function, so it is easy to test."""
-    if any(marker in html[:200_000].casefold() for marker in BLOCK_MARKERS):
-        return UNSURE, "site showed a bot check"
     page = _Page()
     page.feed(html)
     text = re.sub(r"\s+", " ", " ".join(page.text)).casefold().replace("\u2019", "'")
+    # Look at what a person would see: normal pages carry these phrases inside scripts.
+    if "<title>just a moment" in html[:200_000].casefold() or any(m in text for m in BLOCK_MARKERS):
+        return UNSURE, "site showed a bot check"
     if len(text) < 200 and not any(p in text for p in CLOSED_PHRASES):
         return UNSURE, "page was blank or did not finish loading"
-    wanted = _words(title)
+    # Saved titles often add notes in brackets that the page does not repeat.
+    wanted = _words(re.sub(r"\([^)]*\)", " ", title)) or _words(title)
     found = bool(wanted) and len(wanted & _words(text)) / len(wanted) >= 0.75
     apply = any(re.match(r"\s*(easy )?apply\b", c.casefold()) for c in page.controls)
     phrase = next((p for p in CLOSED_PHRASES if p in text), "")

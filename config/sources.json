@@ -9,9 +9,9 @@
       "career_url": "https://careers.microsoft.com/students/",
       "queries": [
         "product manager intern",
-        "program manager intern",
-        "intern"
-      ]
+        "program manager intern"
+      ],
+      "max_pages": 2
     },
     {
       "id": "pointclickcare",
