@@ -559,6 +559,15 @@ def evaluate_graduation(text: str, grad_year: int, grad_month: int) -> tuple[str
 # --- Main entry point ---------------------------------------------------------------
 
 
+VERDICT_RANK = {"ok": 3, "none": 2, "review": 1, "reject": 0}
+
+
+def evaluate_graduation_dates(text: str, dates: tuple[tuple[int, int], ...]) -> tuple[str, str, str]:
+    """Judge a posting against every graduation date the user could have; the most favourable wins."""
+    verdicts = [evaluate_graduation(text, year, month) for year, month in dates]
+    return max(verdicts, key=lambda item: VERDICT_RANK[item[0]])
+
+
 # Adjacent titles the user explicitly wants from specific companies, even when the
 # description does not read as product work (company name -> category labels).
 REQUESTED_ADJACENT: dict[str, frozenset[str]] = {
@@ -573,6 +582,7 @@ def classify(
     grad_year: int = 2028,
     grad_month: int = 4,
     cycle_start: date = date(2026, 8, 1),
+    alt_grad_dates: tuple[tuple[int, int], ...] = (),
 ) -> Classification:
     today = today or datetime.now(timezone.utc).date()
     title = clean_title(job.title)
@@ -675,7 +685,7 @@ def classify(
 
     # c. Graduation year ------------------------------------------------------------
     if text:
-        verdict, reason, quoted = evaluate_graduation(text, grad_year, grad_month)
+        verdict, reason, quoted = evaluate_graduation_dates(text, ((grad_year, grad_month), *alt_grad_dates))
         if verdict == "reject":
             result._flag(REJECT, f"Graduation year: {reason}", quoted)
             return result

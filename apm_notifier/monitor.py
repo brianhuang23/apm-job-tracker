@@ -15,7 +15,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from .adapters import DescriptionFetcher, DescriptionResult, enrich, make_adapter
 from .classify import ACCEPT, REJECT, REVIEW, Classification, classify, plain_text
-from .export import export_matches
+from .export import export_health, export_matches
 from .extract import CareerHTMLParser, LinkedInJobCardParser, extract_jobs, response_has_job_signal
 from .fetch import BrowserRenderer, FetchError, HttpClient
 from .filtering import RoleFilter
@@ -66,6 +66,7 @@ class MonitorOptions:
     zero_result_warn_runs: int = 3
     export_dir: Path | None = None
     today: date | None = None
+    alt_graduation_dates: tuple[tuple[int, int], ...] = ()
 
 
 class Monitor:
@@ -168,6 +169,7 @@ class Monitor:
             LOGGER.warning("No notification channel is configured; matches remain pending. Set Telegram or ntfy values in .env.")
         if self.options.export_dir is not None:
             csv_path, _ = export_matches(self.store.open_matches(), self.options.export_dir)
+            export_health(self.store.status_rows(), self.options.export_dir)
             LOGGER.info("Exported %d open ACCEPT/REVIEW posting(s) to %s", len(self.store.open_matches()), csv_path)
         pending = len(self.store.pending_postings())
         self._log_summary(outcomes, decisions, delivered, pending, skipped)
@@ -316,6 +318,7 @@ class Monitor:
             target_year=self.options.target_year,
             grad_year=self.options.graduation_year,
             grad_month=self.options.graduation_month,
+            alt_grad_dates=self.options.alt_graduation_dates,
         )
 
     def _process(self, job: Job) -> ProcessedJob | None:
