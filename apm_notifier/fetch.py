@@ -12,6 +12,7 @@ import subprocess
 import threading
 import time
 from urllib.error import HTTPError, URLError
+import zlib
 from urllib.request import HTTPCookieProcessor, HTTPSHandler, Request, build_opener, urlopen
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
@@ -32,6 +33,18 @@ SLOW_HOSTS = {"linkedin.com": 3.0, "apply.careers.microsoft.com": 5.0, "github.c
 RATE_LIMIT_BACKOFF_SECONDS = 10.0
 # Standard transient statuses plus Cloudflare's origin errors (520-527, 530). Workday's
 # US clusters sit behind Cloudflare and intermittently answer 521 "web server is down".
+
+
+def decompress(body: bytes) -> bytes:
+    """Undo gzip, which some sites (amazon.jobs) send without being asked."""
+    if body[:2] != b"\x1f\x8b":
+        return body
+    try:
+        return zlib.decompress(body, 16 + zlib.MAX_WBITS)
+    except zlib.error:
+        return body
+
+
 RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530}
 BLOCK_MARKERS = (
     "access denied",
@@ -96,7 +109,7 @@ class HttpClient:
                 self._pace(url)
                 request = Request(url, data=encoded_body, headers=headers, method=method)
                 with self._open_request(request) as response:
-                    response_body = response.read()
+                    response_body = decompress(response.read())
                     content_type = response.headers.get("Content-Type", "")
                     charset = response.headers.get_content_charset() or "utf-8"
                     text = response_body.decode(charset, errors="replace")
