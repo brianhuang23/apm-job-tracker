@@ -16,7 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 from .adapters import DescriptionFetcher, DescriptionResult, enrich, make_adapter
 from .classify import ACCEPT, REJECT, REVIEW, Classification, classify, plain_text
 from .export import export_health, export_matches, export_rejects
-from .extract import CareerHTMLParser, LinkedInJobCardParser, extract_jobs, response_has_job_signal
+from .extract import CareerHTMLParser, LinkedInJobCardParser, extract_jobs, job_record_urls, response_has_job_signal
 from .fetch import BrowserRenderer, FetchError, HttpClient
 from .filtering import RoleFilter
 from .models import FetchResult, Job, Source, SourceResult, utc_now
@@ -105,6 +105,10 @@ class Monitor:
         threshold = datetime.now(timezone.utc) - timedelta(minutes=self.options.additional_scan_minutes)
         due: list[Source] = []
         for source in self.sources:
+            wait = float(source.ats_options.get("min_hours", 0))
+            checked = last_checked.get(source.id)
+            if wait and checked and datetime.now(timezone.utc) - datetime.fromisoformat(checked) < timedelta(hours=wait):
+                continue  # This site blocks clients that come back too soon.
             if source.must_include or source.priority:
                 due.append(source)
                 continue
@@ -276,8 +280,8 @@ class Monitor:
                 errors.append(str(error))
             fetched, expected = (0, 1) if errors and not jobs else (1, 1)
         else:
-            jobs, fetched, errors, warnings, complete = self._scan_legacy(source)
-            raw_count, expected = -1, len(source.urls)
+            jobs, fetched, errors, warnings, complete, raw_count = self._scan_legacy(source)
+            expected = len(source.urls)
         unique: dict[tuple, Job] = {}
         for job in jobs:
             # Aggregator copies of employers whose full board is read by a structured
@@ -376,8 +380,9 @@ class Monitor:
                 return entry
         return None
 
-    def _scan_legacy(self, source: Source) -> tuple[list[Job], int, list[str], list[str], bool]:
+    def _scan_legacy(self, source: Source) -> tuple[list[Job], int, list[str], list[str], bool, int]:
         jobs: dict[str, Job] = {}
+        seen: set[str] = set()
         errors: list[str] = []
         warnings: list[str] = []
         complete = True
@@ -387,6 +392,7 @@ class Monitor:
             try:
                 for response in self._source_responses(source, index, url):
                     pages += 1
+                    seen |= job_record_urls(response.text, response.content_type, source, response.final_url)
                     for job in extract_jobs(response.text, response.content_type, source, response.final_url, self.role_filter):
                         if source.verify_job_links and not self.client.url_exists(job.url):
                             LOGGER.warning("Skipping confirmed dead back-check link: %s", job.url)
@@ -402,7 +408,7 @@ class Monitor:
                     fetched += 1
                 else:
                     errors.append(str(error))
-        return list(jobs.values()), fetched, errors, warnings, complete
+        return list(jobs.values()), fetched, errors, warnings, complete, max(len(seen), len(jobs)) if fetched else -1
 
     def run_forever(self, interval_seconds: int) -> None:
         LOGGER.info("Starting monitor loop; checking every %d seconds", interval_seconds)
