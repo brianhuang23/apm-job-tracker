@@ -3,7 +3,10 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
+import re
 import sqlite3
+
+from .filtering import INTERN_MARKER
 
 
 EXPORT_COLUMNS = (
@@ -85,5 +88,25 @@ def export_health(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "s
         for row in sorted(rows, key=lambda item: str(item["source_name"]).casefold()):
             record = {column: row[column] for column in HEALTH_COLUMNS}
             record["last_error"] = " ".join(str(record["last_error"] or "").split())[:300]
+            writer.writerow(record)
+    return path
+
+
+REJECT_COLUMNS = ("company", "title", "location", "reasons", "posting_url", "first_seen", "last_seen", "status")
+REJECT_TITLE = re.compile(r"\b(?:product|program|apm|pm|tpm|strategy)\b", re.IGNORECASE)
+
+
+def export_rejects(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "rejected_interns") -> Path:
+    """Write rejected product and program internships with the reason, so a wrong rejection can be spotted."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{stem}.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=REJECT_COLUMNS)
+        writer.writeheader()
+        for row in rows:
+            if not (INTERN_MARKER.search(row["title"]) and REJECT_TITLE.search(row["title"])):
+                continue
+            record = {column: row[column] for column in REJECT_COLUMNS}
+            record["reasons"] = " | ".join(json.loads(row["reasons"] or "[]"))
             writer.writerow(record)
     return path

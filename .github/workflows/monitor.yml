@@ -5,6 +5,8 @@ on:
     # Asked for at 10:17pm ET. GitHub has been starting it 5-9 hours late, and it must
     # land before the 7:46am ET sheet scan.
     - cron: "17 3 * * *"
+    # Second daily run: postings can close within days, and early applicants do better.
+    - cron: "43 14 * * *"
   workflow_dispatch:
     inputs:
       send_test_notification:
@@ -94,6 +96,7 @@ jobs:
           cp -f data/job_matches.csv results/job_matches.csv 2>/dev/null || true
           cp -f data/job_matches.json results/job_matches.json 2>/dev/null || true
           cp -f data/source_health.csv results/source_health.csv 2>/dev/null || true
+          cp -f data/rejected_interns.csv results/rejected_interns.csv 2>/dev/null || true
           # Written every run, so the commit below always lands and the 60-day
           # scheduled-workflow inactivity timer never expires.
           date -u +"%Y-%m-%dT%H:%M:%SZ" > results/last_run.txt
