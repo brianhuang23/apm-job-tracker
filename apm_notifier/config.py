@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 
@@ -94,6 +95,17 @@ def env_float(name: str, default: float, minimum: float = 0.0) -> float:
     return parsed
 
 
+def env_months(name: str) -> tuple[tuple[int, int], ...]:
+    """Parse a comma-separated list of YYYY-MM values, e.g. "2029-05"."""
+    dates: list[tuple[int, int]] = []
+    for item in filter(None, (part.strip() for part in os.getenv(name, "").split(","))):
+        match = re.fullmatch(r"(20\d{2})-(0[1-9]|1[0-2])", item)
+        if not match:
+            raise ValueError(f"{name} must be a comma-separated list of YYYY-MM dates")
+        dates.append((int(match.group(1)), int(match.group(2))))
+    return tuple(dates)
+
+
 @dataclass(frozen=True)
 class Settings:
     sources_path: Path
@@ -116,6 +128,7 @@ class Settings:
     close_after_hours: int = 24
     zero_result_warn_runs: int = 3
     export_dir: Path = PROJECT_ROOT / "data"
+    alt_graduation_dates: tuple[tuple[int, int], ...] = ()
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -142,6 +155,7 @@ class Settings:
             close_after_hours=env_int("CLOSE_AFTER_HOURS", 24, 1),
             zero_result_warn_runs=env_int("ZERO_RESULT_WARN_RUNS", 3, 1),
             export_dir=Path(os.getenv("EXPORT_DIR", str(state_path.parent))),
+            alt_graduation_dates=env_months("ALT_GRADUATION_DATES"),
         )
 
 

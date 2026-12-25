@@ -41,6 +41,8 @@ jobs:
       TARGET_YEAR: "2027"
       GRADUATION_YEAR: "2028"
       GRADUATION_MONTH: "4"
+      # Also accept postings that fit a normal four-year graduation.
+      ALT_GRADUATION_DATES: "2029-05"
       # Must-include companies run every dispatch; the rest at most hourly.
       ADDITIONAL_SCAN_MINUTES: "60"
       MAX_DESCRIPTION_FETCHES: "250"
@@ -90,6 +92,7 @@ jobs:
           mkdir -p results
           cp -f data/job_matches.csv results/job_matches.csv 2>/dev/null || true
           cp -f data/job_matches.json results/job_matches.json 2>/dev/null || true
+          cp -f data/source_health.csv results/source_health.csv 2>/dev/null || true
           # Written every run, so the commit below always lands and the 60-day
           # scheduled-workflow inactivity timer never expires.
           date -u +"%Y-%m-%dT%H:%M:%SZ" > results/last_run.txt

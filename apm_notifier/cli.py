@@ -148,6 +148,7 @@ def _monitor(settings: Settings, store: StateStore, only: tuple[str, ...] = ()) 
             close_after_hours=settings.close_after_hours,
             zero_result_warn_runs=settings.zero_result_warn_runs,
             export_dir=settings.export_dir,
+            alt_graduation_dates=settings.alt_graduation_dates,
         ),
     )
 

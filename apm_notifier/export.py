@@ -60,3 +60,30 @@ def export_matches(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "
         encoding="utf-8",
     )
     return csv_path, json_path
+
+
+HEALTH_COLUMNS = (
+    "source_id",
+    "source_name",
+    "last_checked_at",
+    "last_success_at",
+    "consecutive_failures",
+    "consecutive_empty_runs",
+    "last_raw_count",
+    "last_accept_review_count",
+    "last_error",
+)
+
+
+def export_health(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "source_health") -> Path:
+    """Write one line per source, so a broken scraper is not mistaken for a company with no openings."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{stem}.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=HEALTH_COLUMNS)
+        writer.writeheader()
+        for row in sorted(rows, key=lambda item: str(item["source_name"]).casefold()):
+            record = {column: row[column] for column in HEALTH_COLUMNS}
+            record["last_error"] = " ".join(str(record["last_error"] or "").split())[:300]
+            writer.writerow(record)
+    return path
