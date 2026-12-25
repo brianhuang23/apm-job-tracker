@@ -1,0 +1,10 @@
+{
+  "checked_at": "2026-12-25T05:53:36+00:00",
+  "trusted": true,
+  "known_dead_links_called_open": [],
+  "links": 191,
+  "not_reached": 0,
+  "open": 100,
+  "closed": 15,
+  "unsure": 76
+}
