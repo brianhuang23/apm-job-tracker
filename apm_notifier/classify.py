@@ -186,6 +186,14 @@ ADVANCED_REQUIRED = re.compile(
     r"(?:mba|graduate|master'?s|ph\.?\s?d)\s+students?\s+only)\b",
     re.IGNORECASE,
 )
+# "Pursuing an MBA, with an undergraduate background in ..." or "Pursuing an MBA; Bachelor's
+# degree in ... required" names the degree already held, not an undergraduate alternative.
+MBA_WITH_PRIOR_DEGREE = re.compile(
+    r"\b(?:enrolled\s+in|pursuing|completing)\s+(?:an?\s+)?(?:full[- ]time\s+)?(?:mba|m\.b\.a\.?)(?:\s+(?:degree|program(?:me)?))?\s*"
+    r"(?:,?\s*(?:with|and\s+(?:have|hold|possess))\s+(?:an?\s+)?(?:prior\s+|completed\s+)?(?:undergrad|bachelor)|"
+    r"[;.]\s*(?:an?\s+)?bachelor'?s?\b[^;.]{0,150}\brequired)",
+    re.IGNORECASE,
+)
 UNDERGRAD_ALLOWED = re.compile(
     r"\b(?:bachelor'?s?|baccalaur\w*|undergrad(?:uate)?s?|b\.?\s?sc?\.?|b\.?\s?a\.?|b\.?\s?comm?\.?|bba|"
     r"college\s+students?|university\s+students?|post[- ]secondary)\b",
@@ -680,7 +688,8 @@ def classify(
             # An undergraduate alternative only counts when it is offered in the same
             # requirement ("Bachelor's or Master's"), not anywhere in the posting.
             window = text[max(0, advanced.start() - 150) : advanced.end() + 150]
-            undergrad = UNDERGRAD_ALLOWED.search(window)
+            mba_only = MBA_WITH_PRIOR_DEGREE.match(text, advanced.start()) or MBA_WITH_PRIOR_DEGREE.search(window)
+            undergrad = None if mba_only else UNDERGRAD_ALLOWED.search(window)
             quoted = quote(text, advanced.start(), advanced.end())
             if undergrad:
                 result._flag(ACCEPT, "accepts undergraduate and graduate students", quoted)

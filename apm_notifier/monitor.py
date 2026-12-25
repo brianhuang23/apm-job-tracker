@@ -376,7 +376,7 @@ class Monitor:
         req_key, url_key, _ = posting_keys(job)
         for key in (req_key, url_key):
             entry = self._description_cache.get(key) if key else None
-            if entry is not None and entry.fetched_at >= cutoff:
+            if entry is not None and entry.fetched_at >= cutoff and entry.text.count("\ufffd") <= 20:
                 return entry
         return None
 

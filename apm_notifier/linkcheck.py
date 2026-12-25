@@ -22,7 +22,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from .fetch import BLOCK_MARKERS, DEFAULT_HEADERS, HttpClient, trusted_ssl_context
+from .fetch import BLOCK_MARKERS, DEFAULT_HEADERS, HttpClient, trusted_ssl_context, decompress
 
 OPEN, CLOSED, UNSURE = "OPEN", "CLOSED", "UNSURE"
 FIELDS = ["url", "company", "title", "result", "evidence", "checked_at", "last_open"]
@@ -133,7 +133,7 @@ class LinkChecker:
         self.client._pace(url)
         try:
             with urlopen(Request(url, headers=DEFAULT_HEADERS), timeout=self.timeout, context=self.context) as r:
-                return r.status, r.read(3_000_000).decode("utf-8", "replace")
+                return r.status, decompress(r.read(3_000_000)).decode("utf-8", "replace")
         except HTTPError as error:
             return error.code, ""
         except (TimeoutError, URLError, OSError):

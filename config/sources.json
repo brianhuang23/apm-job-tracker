@@ -11,7 +11,8 @@
         "product manager intern",
         "program manager intern"
       ],
-      "max_pages": 2,
+      "max_pages": 1,
+      "pause_seconds": 45,
       "min_hours": 4
     },
     {

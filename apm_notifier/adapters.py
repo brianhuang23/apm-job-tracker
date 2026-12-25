@@ -484,7 +484,10 @@ class PcsxAdapter(Adapter):
     def scan(self, source: Source) -> AdapterResult:
         result = AdapterResult()
         seen: set[str] = set()
-        for query in source.ats_options.get("queries", self.default_queries):
+        pause = float(source.ats_options.get("pause_seconds", 0))
+        for index, query in enumerate(source.ats_options.get("queries", self.default_queries)):
+            if index and pause:
+                time.sleep(pause)  # This site limits how often it can be asked.
             self._run_query(result, query, lambda query=query: self._scan_query(source, query, seen, result))
         return result
 
