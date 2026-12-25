@@ -419,6 +419,7 @@ def detect_term(title: str, text: str, term_hint: str, target_year: int) -> Term
         about_term = re.search(r"\b(?:internship|co-?op|work\s+term|placement|term)\b", window, re.IGNORECASE)
         return "review" if verdict == "reject" and year < target_year and not about_term else verdict
 
+    first_start: TermFinding | None = None
     for match in START_PHRASE.finditer(text):
         if about_graduation(match.start(), match.end()):
             continue
@@ -432,7 +433,13 @@ def detect_term(title: str, text: str, term_hint: str, target_year: int) -> Term
         if year is None:
             continue
         verdict = soften(_month_verdict(month, year, target_year), year, match.start(), match.end())
-        return TermFinding(verdict, f"{match.group('m').title()} {year} start", quote(text, match.start(), match.end()))
+        finding = TermFinding(verdict, f"{match.group('m').title()} {year} start", quote(text, match.start(), match.end()))
+        # One posting can offer winter, summer and fall starts; any summer start is enough.
+        if verdict == "ok":
+            return finding
+        first_start = first_start or finding
+    if first_start:
+        return first_start
 
     for match in MONTH_RANGE.finditer(text):
         if about_graduation(match.start(), match.end()):

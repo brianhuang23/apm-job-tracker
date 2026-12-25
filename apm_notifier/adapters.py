@@ -668,6 +668,29 @@ class AtlassianAdapter(Adapter):
         return result
 
 
+class SitemapAdapter(Adapter):
+    """Read job links from a careers site's public sitemap, for boards without a search API."""
+
+    name = "sitemap"
+    LINK = re.compile(r"<loc>\s*(https?://[^<\s]+/jobs?/([^/<\s]+)/([^/<\s]+))/?\s*</loc>", re.IGNORECASE)
+
+    def scan(self, source: Source) -> AdapterResult:
+        result = AdapterResult()
+        result.requests += 1
+        text = self.client.fetch(source.ats_options["sitemap"], {"Accept": "application/xml,text/xml"}).text
+        links = self.LINK.findall(text)
+        if not links:
+            raise ValueError("sitemap listed no jobs")
+        result.raw_count = len(links)
+        for url, identifier, slug in links:
+            title = " ".join(word.capitalize() for word in slug.split("-") if word)
+            if self._keep(title):
+                result.jobs.append(
+                    Job(source_id=source.id, company=source.name, title=title, url=url + "/", req_id=identifier.upper())
+                )
+        return result
+
+
 SIMPLIFY_SPONSORSHIP = {
     "Does Not Offer Sponsorship": "Simplify reports this role does not offer sponsorship.",
     "U.S. Citizenship is Required": "Simplify reports U.S. citizenship is required.",
@@ -791,6 +814,7 @@ ADAPTERS: dict[str, type[Adapter]] = {
         EightfoldAdapter,
         SuccessFactorsRssAdapter,
         AtlassianAdapter,
+        SitemapAdapter,
         IbmAdapter,
         SimplifyAdapter,
     )
