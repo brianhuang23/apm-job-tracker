@@ -15,7 +15,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from .adapters import DescriptionFetcher, DescriptionResult, enrich, make_adapter
 from .classify import ACCEPT, REJECT, REVIEW, Classification, classify, plain_text
-from .export import export_health, export_matches, export_rejects
+from .export import export_health, export_matches, export_rejects, export_unread
 from .extract import CareerHTMLParser, LinkedInJobCardParser, extract_jobs, job_record_urls, response_has_job_signal
 from .fetch import BrowserRenderer, FetchError, HttpClient
 from .filtering import RoleFilter
@@ -93,6 +93,7 @@ class Monitor:
         self.descriptions = DescriptionFetcher(client)
         self._budget_lock = threading.Lock()
         self._fetch_budget = self.options.max_description_fetches
+        self._unread: list[tuple[str, str, str, str]] = []  # Listings no one has judged this run.
         self._description_cache: dict[str, CachedDescription] = {}
         self.last_outcomes: list[SourceOutcome] = []
 
@@ -125,6 +126,7 @@ class Monitor:
         skipped = len(self.sources) - len(sources)
         LOGGER.info("Checking %d career sources (%d additional sources not due yet)", len(sources), skipped)
         self._fetch_budget = self.options.max_description_fetches
+        self._unread.clear()
         self._description_cache = self.store.description_cache() if self.store is not None and not dry_run else {}
         baseline_only = not dry_run and not self.store.is_initialized() and not self.alert_on_first_run
         delivered = 0
@@ -175,6 +177,7 @@ class Monitor:
             csv_path, _ = export_matches(self.store.open_matches(), self.options.export_dir)
             export_health(self.store.status_rows(), self.options.export_dir)
             export_rejects(self.store.postings(decision="REJECT"), self.options.export_dir)
+            export_unread(self._unread, self.options.export_dir)
             LOGGER.info("Exported %d open ACCEPT/REVIEW posting(s) to %s", len(self.store.open_matches()), csv_path)
         pending = len(self.store.pending_postings())
         self._log_summary(outcomes, decisions, delivered, pending, skipped)
@@ -291,18 +294,31 @@ class Monitor:
             unique.setdefault(posting_keys(job), job)
         processed: list[ProcessedJob] = []
         deferred = 0
-        for job in unique.values():
+        # Never-read postings go first, so a limit can only postpone a refresh.
+        queue = sorted(unique.values(), key=lambda job: self._cached_description(job, any_age=True) is not None)
+
+        def attempt(job: Job) -> ProcessedJob | None:
             try:
-                item = self._process(job)
+                return self._process(job)
             except Exception as error:
                 # A single unreadable posting is retried next run; it does not make the feed unhealthy.
                 LOGGER.warning("%s: description fetch failed for %s: %s", source.name, job.title, str(error)[:200])
-                deferred += 1
-                continue
+                return None
+
+        # A community list spans hundreds of employers, so its pages can be read side by side.
+        # The HTTP client still spaces out requests to any single site.
+        if source.aggregator and len(queue) > 1:
+            with ThreadPoolExecutor(max_workers=self.concurrency) as readers:
+                items = list(readers.map(attempt, queue))
+        else:
+            items = [attempt(job) for job in queue]
+        for item in items:
+            if item is not None:
+                processed.append(item)
+        for job, item in zip(queue, items):
             if item is None:
                 deferred += 1
-                continue
-            processed.append(item)
+                self._unread.append((source.name, job.company, job.title, job.url))
         if deferred:
             LOGGER.info("%s: deferred %d posting(s) whose descriptions could not be fetched this run", source.name, deferred)
         result = SourceResult(
@@ -341,9 +357,16 @@ class Monitor:
             return self._finish(enrich(job, detail), detail, None)
 
         with self._budget_lock:
-            if self._fetch_budget <= 0:
+            allowed = self._fetch_budget > 0
+            if allowed:
+                self._fetch_budget -= 1
+        if not allowed:
+            stale = self._cached_description(job, any_age=True)
+            if stale is None:
                 return None
-            self._fetch_budget -= 1
+            fields = {key: (tuple(value) if key == "country_codes" else value) for key, value in stale.detail.items() if key != "text"}
+            detail = DescriptionResult(text=stale.text, **fields)
+            return self._finish(enrich(job, detail), detail, None)
         detail = self.descriptions.fetch(job)
         fetched_at = utc_now()
         return self._finish(enrich(job, detail), detail, fetched_at)
@@ -367,7 +390,7 @@ class Monitor:
         }
         return ProcessedJob(job, result, fetched_at or None, stored_detail if fetched_at else None)
 
-    def _cached_description(self, job: Job) -> CachedDescription | None:
+    def _cached_description(self, job: Job, any_age: bool = False) -> CachedDescription | None:
         if not self._description_cache:
             return None
         cutoff = hours_ago(self.options.description_refresh_hours)
@@ -376,7 +399,7 @@ class Monitor:
         req_key, url_key, _ = posting_keys(job)
         for key in (req_key, url_key):
             entry = self._description_cache.get(key) if key else None
-            if entry is not None and entry.fetched_at >= cutoff and entry.text.count("\ufffd") <= 20:
+            if entry is not None and (any_age or entry.fetched_at >= cutoff) and entry.text.count("\ufffd") <= 20:
                 return entry
         return None
 

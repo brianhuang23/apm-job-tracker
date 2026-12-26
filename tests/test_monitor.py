@@ -300,6 +300,29 @@ class SchedulingAndDescriptionTests(StoreCase):
         self.assertIsNone(monitor._process(job))
 
 
+    def test_unread_roles_go_first_and_skips_are_written_down(self) -> None:
+        import csv
+        jobs = [Job("list", f"Co {n}", "Product Manager Intern", f"https://jobs.example.com/{n}", "Toronto, ON") for n in range(12)]
+        src = source(aggregator=True)
+        monitor = monitor_for([src], StaticClient("{}"), self.store, FakeNotifier())
+        seen = []
+
+        def process(job):
+            seen.append(job.company)
+            return None if job.company == "Co 3" else ProcessedJob(job, None)
+
+        stale = lambda job, any_age=False: object() if job.company != "Co 7" else None
+        with patch.object(monitor, "_scan_legacy", return_value=(jobs, 1, [], [], True, 12)), \
+                patch.object(monitor, "_cached_description", side_effect=stale), patch.object(monitor, "_process", side_effect=process):
+            outcome = monitor._check_source(src)
+        self.assertEqual(seen[0], "Co 7")
+        self.assertEqual((len(outcome.processed), outcome.deferred), (11, 1))
+        from apm_notifier.export import export_unread
+        with tempfile.TemporaryDirectory() as folder:
+            rows = list(csv.DictReader(export_unread(monitor._unread, Path(folder)).open()))
+        self.assertEqual([row["company"] for row in rows], ["Co 3"])
+
+
 class LegacyPaginationTests(unittest.TestCase):
     def check(self, source_obj, client):
         return Monitor((source_obj,), client, RoleFilter(2027), None, None, 1, False, MonitorOptions(today=TODAY))._check_source(source_obj)

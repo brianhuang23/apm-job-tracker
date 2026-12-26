@@ -92,6 +92,17 @@ def export_health(rows: tuple[sqlite3.Row, ...], directory: Path, stem: str = "s
     return path
 
 
+def export_unread(rows: list[tuple[str, str, str, str]], directory: Path, stem: str = "not_read") -> Path:
+    """Write every listing whose description could not be read this run, so none is skipped silently."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{stem}.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(("source", "company", "title", "url"))
+        writer.writerows(sorted(rows))
+    return path
+
+
 REJECT_COLUMNS = ("company", "title", "location", "reasons", "evidence", "posting_url", "first_seen", "last_seen", "status")
 REJECT_TITLE = re.compile(r"\b(?:product|program|apm|pm|tpm|strategy)\b", re.IGNORECASE)
 
