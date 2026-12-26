@@ -485,7 +485,11 @@ class PcsxAdapter(Adapter):
         result = AdapterResult()
         seen: set[str] = set()
         pause = float(source.ats_options.get("pause_seconds", 0))
-        for index, query in enumerate(source.ats_options.get("queries", self.default_queries)):
+        queries = tuple(source.ats_options.get("queries", self.default_queries))
+        if source.ats_options.get("one_query_per_run") and queries:
+            # The site refuses a second search, so take turns: the first one overnight (UTC morning).
+            queries = (queries[(datetime.now(timezone.utc).hour // 12) % len(queries)],)
+        for index, query in enumerate(queries):
             if index and pause:
                 time.sleep(pause)  # This site limits how often it can be asked.
             self._run_query(result, query, lambda query=query: self._scan_query(source, query, seen, result))

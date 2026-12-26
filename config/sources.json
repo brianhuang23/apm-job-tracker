@@ -12,7 +12,7 @@
         "program manager intern"
       ],
       "max_pages": 1,
-      "pause_seconds": 45,
+      "one_query_per_run": true,
       "min_hours": 4
     },
     {
