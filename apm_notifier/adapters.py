@@ -489,6 +489,7 @@ class PcsxAdapter(Adapter):
         if source.ats_options.get("one_query_per_run") and queries:
             # The site refuses a second search, so take turns: the first one overnight (UTC morning).
             queries = (queries[(datetime.now(timezone.utc).hour // 12) % len(queries)],)
+            result.complete = False  # A role found only by the other search is not closed.
         for index, query in enumerate(queries):
             if index and pause:
                 time.sleep(pause)  # This site limits how often it can be asked.
