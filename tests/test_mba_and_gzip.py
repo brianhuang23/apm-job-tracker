@@ -20,6 +20,7 @@ class MbaWithPriorDegree(unittest.TestCase):
     def test_a_degree_already_held_is_not_an_undergraduate_option(self) -> None:
         for text in (
             "Currently pursuing an MBA, with an undergraduate or prior professional background in engineering",
+            "This is our selective MBA leadership development program for product leaders.",
             "Currently pursuing a MBA; Bachelor's degree in Computer Science or a similar field required",
         ):
             self.assertEqual(decide(text).decision, REJECT, text)

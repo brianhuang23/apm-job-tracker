@@ -319,7 +319,7 @@ class SchedulingAndDescriptionTests(StoreCase):
         self.assertEqual((len(outcome.processed), outcome.deferred), (11, 1))
         from apm_notifier.export import export_unread
         with tempfile.TemporaryDirectory() as folder:
-            rows = list(csv.DictReader(export_unread(monitor._unread, Path(folder)).open()))
+            rows = list(csv.DictReader(export_unread(monitor._unread, Path(folder)).read_text().splitlines()))
         self.assertEqual([row["company"] for row in rows], ["Co 3"])
 
 
