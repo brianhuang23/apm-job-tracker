@@ -59,7 +59,8 @@ class Microsoft(unittest.TestCase):
             with patch.object(adapter, "_scan_query", side_effect=lambda source, query, seen, result: asked.append(query)), \
                     patch("apm_notifier.adapters.datetime") as clock:
                 clock.now.return_value = datetime(2026, 12, 26, hour, tzinfo=timezone.utc)
-                adapter.scan(source)
+                outcome = adapter.scan(source)
+            self.assertFalse(outcome.complete)
             self.assertEqual(asked, [expected])
 
 

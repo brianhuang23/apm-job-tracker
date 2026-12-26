@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 import json
 import os
@@ -25,6 +25,7 @@ from urllib.request import Request, urlopen
 from .fetch import BLOCK_MARKERS, DEFAULT_HEADERS, HttpClient, trusted_ssl_context, decompress
 
 OPEN, CLOSED, UNSURE = "OPEN", "CLOSED", "UNSURE"
+LOOKS_CLOSED = "looks closed, waiting for a second check"
 FIELDS = ["url", "company", "title", "result", "evidence", "checked_at", "last_open"]
 CLOSED_PHRASES = (
     "job not found", "page not found", "sorry, not found", "position not found",
@@ -202,6 +203,17 @@ def load_links(watch: Path, matches: Path, previous: Path) -> tuple[list[dict], 
     return ordered, before
 
 
+def confirm_closed(result: str, evidence: str, before: dict, now: datetime) -> tuple[str, str]:
+    """A live job page can fail to load once, so a recently open role needs two closed checks in a row."""
+    if result != CLOSED or not before.get("last_open") or before.get("result") == CLOSED:
+        return result, evidence
+    if before.get("evidence", "").startswith(LOOKS_CLOSED):
+        return result, evidence
+    if now - datetime.fromisoformat(before["last_open"]) > timedelta(days=7):
+        return result, evidence
+    return UNSURE, f"{LOOKS_CLOSED}: {evidence}"
+
+
 def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4, checker=None) -> dict:
     checker = checker or LinkChecker()
     links, before = load_links(watch, matches, out / "link_status.csv")
@@ -214,7 +226,9 @@ def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4,
             result, evidence = checker.check(link["url"], link["title"])
         except Exception as error:  # One odd page must not lose the whole run.
             result, evidence = UNSURE, f"check failed: {type(error).__name__}"
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        checked = datetime.now(timezone.utc)
+        result, evidence = confirm_closed(result, evidence, before.get(link["url"], {}), checked)
+        now = checked.isoformat(timespec="seconds")
         return {"url": link["url"], "company": link["company"], "title": link["title"], "result": result,
                 "evidence": evidence, "checked_at": now,
                 "last_open": now if result == OPEN else before.get(link["url"], {}).get("last_open", "")}
