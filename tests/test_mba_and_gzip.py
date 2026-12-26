@@ -1,10 +1,14 @@
+from datetime import datetime, timezone
 import gzip
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from apm_notifier.classify import REJECT, classify
+from apm_notifier.adapters import make_adapter
 from apm_notifier.fetch import decompress
+from apm_notifier.models import Source
 from tests.test_classify import PM_DUTIES, TODAY, posting
 
 
@@ -42,7 +46,20 @@ class Microsoft(unittest.TestCase):
         sources = sources if isinstance(sources, list) else sources["sources"]
         microsoft = next(item for item in sources if item["id"] == "microsoft")
         self.assertEqual(microsoft["max_pages"], 1)
-        self.assertGreaterEqual(microsoft["pause_seconds"], 30)
+        self.assertTrue(microsoft["one_query_per_run"])
+        self.assertEqual(microsoft["queries"][0], "product manager intern")
+
+    def test_searches_take_turns(self) -> None:
+        source = Source("microsoft", "Microsoft", (), "", ats="microsoft",
+                        ats_options={"queries": ["first", "second"], "one_query_per_run": True})
+        for hour, expected in ((3, "first"), (20, "second")):
+            asked = []
+            adapter = make_adapter("microsoft", None, None)
+            with patch.object(adapter, "_scan_query", side_effect=lambda source, query, seen, result: asked.append(query)), \
+                    patch("apm_notifier.adapters.datetime") as clock:
+                clock.now.return_value = datetime(2026, 12, 26, hour, tzinfo=timezone.utc)
+                adapter.scan(source)
+            self.assertEqual(asked, [expected])
 
 
 if __name__ == "__main__":
