@@ -200,6 +200,13 @@ UNDERGRAD_ALLOWED = re.compile(
     re.IGNORECASE,
 )
 
+CURRENT_STUDENT = re.compile(
+    r"\b(?:currently\s+(?:enrolled|pursuing|attending)|actively\s+(?:enrolled|pursuing)|(?:enrolled|pursuing)\s+(?:in\s+)?(?:an?\s+)?"
+    r"(?:bachelor|undergrad|college|university)|current\s+(?:college\s+|university\s+|undergraduate\s+)?students?)\b",
+    re.IGNORECASE,
+)
+OTHER_PROGRAM = re.compile(r"\b(?:rotational|development|full[- ]time|leadership)\b[^.\n]*\bprogram(?:me)?s?\b[^.\n]*$", re.IGNORECASE)
+
 GRADUATION_CONTEXT = re.compile(
     r"\b(?:graduat\w*|class\s+of|grad\s+date|degree\s+completion|expected\s+(?:to\s+)?(?:complete|finish)|completion\s+date)\b",
     re.IGNORECASE,
@@ -517,10 +524,29 @@ def _grad_points(clause: str) -> list[tuple[int, int, int, int]]:
     return points
 
 
+def _final_year_requirement(text: str) -> tuple[str, re.Match[str] | None]:
+    """Find a real "final year or graduates only" rule: reject, review or none."""
+    unclear = None
+    for match in FINAL_YEAR.finditer(text):
+        if not re.match(r"recent\s+graduates?", match.group(0), re.IGNORECASE):
+            return "reject", match
+        start = max(text.rfind("\n", 0, match.start()), text.rfind(". ", 0, match.start())) + 1
+        end = text.find("\n", match.end())
+        line = text[start : end if end != -1 else len(text)]
+        if OTHER_PROGRAM.search(text[start : match.start()]):
+            continue  # Describes a separate program for graduates, not this internship.
+        if CURRENT_STUDENT.search(line):
+            continue  # "Recent graduates, or currently enrolled ..." welcomes students too.
+        if not CURRENT_STUDENT.search(text):
+            return "reject", match
+        unclear = unclear or match
+    return ("review", unclear) if unclear else ("none", None)
+
+
 def evaluate_graduation(text: str, grad_year: int, grad_month: int) -> tuple[str, str, str]:
     """Return (verdict, reason, quote): verdict ok | reject | review | none."""
     returning = RETURNING_STUDENT.search(text)
-    final = FINAL_YEAR.search(text)
+    final_verdict, final = _final_year_requirement(text)
     target = grad_year * 12 + grad_month
 
     for context in GRADUATION_CONTEXT.finditer(text):
@@ -567,7 +593,7 @@ def evaluate_graduation(text: str, grad_year: int, grad_month: int) -> tuple[str
     if returning:
         return "ok", "open to returning students", quote(text, returning.start(), returning.end())
     if final:
-        return "reject", "requires final-year students or recent graduates", quote(text, final.start(), final.end())
+        return final_verdict, "requires final-year students or recent graduates", quote(text, final.start(), final.end())
     return "none", "graduation year not stated", ""
 
 
