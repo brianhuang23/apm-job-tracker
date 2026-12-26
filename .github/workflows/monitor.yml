@@ -5,6 +5,8 @@ on:
     # Asked for at 10:17pm ET. GitHub has been starting it 5-9 hours late, and it must
     # land before the 7:46am ET sheet scan.
     - cron: "17 3 * * *"
+    # Backup, 2:37am ET, in case GitHub starts the first one too late for the morning scan.
+    - cron: "37 7 * * *"
     # Second daily run: postings can close within days, and early applicants do better.
     - cron: "43 14 * * *"
   workflow_dispatch:
