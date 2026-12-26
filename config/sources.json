@@ -682,6 +682,16 @@
       "discovered_via": "requested watchlist; board found by probing public ATS APIs"
     },
     {
+      "id": "amplify",
+      "name": "Amplify",
+      "tier": "additional",
+      "ats": "ashby",
+      "board": "amplify",
+      "career_url": "https://jobs.ashbyhq.com/amplify",
+      "added_on": "2026-12-26",
+      "discovered_via": "manager check-in: linked from amplify.com/careers, board opened in a live browser"
+    },
+    {
       "id": "ada",
       "name": "Ada",
       "tier": "additional",
