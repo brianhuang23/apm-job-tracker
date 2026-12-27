@@ -9,7 +9,7 @@ description for boards whose listing endpoints omit it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import unescape
 import json
 import logging
@@ -38,6 +38,14 @@ COUNTRY_NAMES = {
 }
 INTERN_FACET = re.compile(r"\b(?:intern(?:ship)?s?|co-?op|students?|campus|summer|stagiaire|university)\b", re.IGNORECASE)
 NOT_INTERN_FACET = re.compile(r"\binternal\b|\binternational\b", re.IGNORECASE)
+
+
+def workday_last_day(end_date: str) -> str:
+    """Workday closes a job as its end date begins, so the last day to apply is the day before."""
+    try:
+        return (date.fromisoformat(end_date[:10]) - timedelta(days=1)).isoformat()
+    except ValueError:
+        return end_date
 
 
 @dataclass
@@ -1044,7 +1052,7 @@ class DescriptionFetcher:
             text=info.get("jobDescription") or "",
             location="; ".join(filter(None, locations)),
             employment_type=str(info.get("timeType") or ""),
-            close_date=str(info.get("endDate") or ""),
+            close_date=workday_last_day(str(info.get("endDate") or "")),
             closed=info.get("canApply") is False or info.get("posted") is False,
             req_id=str(info.get("jobReqId") or ""),
             country_codes=(country,) if country else (),

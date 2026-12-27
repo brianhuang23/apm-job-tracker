@@ -140,7 +140,7 @@ class WorkdayAdapterTests(unittest.TestCase):
         fetcher = DescriptionFetcher(RecordingClient(lambda url, body: detail))
         result = fetcher.fetch_url("https://x.wd3.myworkdayjobs.com/en-US/Ext/job/Toronto/PM-Intern_R1")
         self.assertTrue(result.closed)
-        self.assertEqual((result.country_codes, result.close_date, result.req_id), (("CA",), "2026-11-22", "R1"))
+        self.assertEqual((result.country_codes, result.close_date, result.req_id), (("CA",), "2026-11-21", "R1"))
 
 
 class GenericDescriptionTests(unittest.TestCase):
