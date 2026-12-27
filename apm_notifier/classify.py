@@ -15,7 +15,7 @@ Every eligibility decision records the exact text that triggered it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import timedelta, date, datetime, timezone
 from html import unescape
 import os
 import re
@@ -626,7 +626,8 @@ def classify(
     cycle_start: date = date(2026, 8, 1),
     alt_grad_dates: tuple[tuple[int, int], ...] = (),
 ) -> Classification:
-    today = today or datetime.now(timezone.utc).date()
+    # US Pacific day, so an evening run does not treat a role as past its last day early.
+    today = today or (datetime.now(timezone.utc) - timedelta(hours=8)).date()
     title = clean_title(job.title)
     text = plain_text(job.full_text)
     result = Classification(description_available=len(text) >= 200)
