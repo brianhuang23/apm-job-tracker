@@ -27,6 +27,9 @@ from .tiktok import normalize_search_response
 
 LOGGER = logging.getLogger("apm_notifier")
 
+# Descriptions saved before this moment hold the raw Workday end date, not the last day to apply.
+LAST_DAY_FIX = "2026-12-27T20:24:00+00:00"
+
 
 @dataclass(frozen=True)
 class RunSummary:
@@ -399,7 +402,11 @@ class Monitor:
         req_key, url_key, _ = posting_keys(job)
         for key in (req_key, url_key):
             entry = self._description_cache.get(key) if key else None
-            if entry is not None and (any_age or entry.fetched_at >= cutoff) and entry.text.count("\ufffd") <= 20:
+            if entry is None:
+                continue
+            if not any_age and entry.detail.get("close_date") and entry.fetched_at < LAST_DAY_FIX:
+                continue  # saved with a Workday end date that was one day late, so read it again once
+            if (any_age or entry.fetched_at >= cutoff) and entry.text.count("\ufffd") <= 20:
                 return entry
         return None
 
