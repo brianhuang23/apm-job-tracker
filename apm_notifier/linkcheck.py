@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
+from http.client import HTTPException
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 import json
@@ -26,6 +27,8 @@ from .fetch import BLOCK_MARKERS, DEFAULT_HEADERS, HttpClient, trusted_ssl_conte
 
 OPEN, CLOSED, UNSURE = "OPEN", "CLOSED", "UNSURE"
 LOOKS_CLOSED = "looks closed, waiting for a second check"
+# A role the scraper read on the company's own board this recently is live, even if its page blocks us.
+SIGHTING_HOURS = 24
 FIELDS = ["url", "company", "title", "result", "evidence", "checked_at", "last_open"]
 CLOSED_PHRASES = (
     "job not found", "page not found", "sorry, not found", "position not found",
@@ -112,6 +115,10 @@ def api_url(url: str) -> str:
             return f"https://boards-api.greenhouse.io/v1/boards/{path[at - 1]}/jobs/{path[at + 1]}"
     if host == "jobs.lever.co" and len(path) >= 2:
         return f"https://api.lever.co/v0/postings/{path[0]}/{path[1]}"
+    if host == "ats.rippling.com" and "jobs" in path:
+        at = path.index("jobs")
+        if at and len(path) > at + 1:
+            return f"https://api.rippling.com/platform/api/ats/v1/board/{path[at - 1]}/jobs/{path[at + 1]}"
     if host.endswith(".myworkdayjobs.com"):
         if path and re.fullmatch(r"[a-z]{2}-[A-Z]{2}", path[0]):
             path = path[1:]
@@ -137,7 +144,7 @@ class LinkChecker:
                 return r.status, decompress(r.read(3_000_000)).decode("utf-8", "replace")
         except HTTPError as error:
             return error.code, ""
-        except (TimeoutError, URLError, OSError):
+        except (TimeoutError, URLError, OSError, HTTPException):
             return 0, ""
 
     def render(self, url: str) -> str:
@@ -168,7 +175,7 @@ class LinkChecker:
                 info = data.get("jobPostingInfo", data) if isinstance(data, dict) else {}
                 if info.get("canApply") is False:
                     return CLOSED, "job board says it cannot be applied to"
-                if info.get("title") or info.get("text"):
+                if info.get("title") or info.get("text") or (info.get("uuid") and info.get("name")):
                     return OPEN, "job board's own record is live"
         if not self.client.allowed_by_robots(url):
             return UNSURE, "site asks automated tools not to open this page"
@@ -214,9 +221,35 @@ def confirm_closed(result: str, evidence: str, before: dict, now: datetime) -> t
     return UNSURE, f"{LOOKS_CLOSED}: {evidence}"
 
 
+def board_sightings(matches: Path, now: datetime) -> dict[str, str]:
+    """Links the scraper just read on a company's own board. Simplify is a list, not a company board."""
+    if not matches.is_file():
+        return {}
+    seen: dict[str, str] = {}
+    with matches.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row.get("status") != "open" or not row.get("source") or row["source"].startswith("Simplify"):
+                continue
+            try:
+                last = datetime.fromisoformat(row.get("last_seen", ""))
+            except ValueError:
+                continue
+            if last.tzinfo and now - last <= timedelta(hours=SIGHTING_HOURS):
+                seen[row["posting_url"]] = row["last_seen"]
+    return seen
+
+
+def apply_sighting(result: str, evidence: str, last_seen: str) -> tuple[str, str]:
+    """Settle a blocked page with the scraper's own reading. Never overrides a sign that the role closed."""
+    if result != UNSURE or not last_seen or evidence.startswith(LOOKS_CLOSED) or "page also says" in evidence:
+        return result, evidence
+    return OPEN, f"listed on the company's own board, read {last_seen[:16]} UTC ({evidence})"
+
+
 def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4, checker=None) -> dict:
     checker = checker or LinkChecker()
     links, before = load_links(watch, matches, out / "link_status.csv")
+    sightings = board_sightings(matches, datetime.now(timezone.utc))
     stop_at = time.monotonic() + minutes * 60
 
     def one(link: dict) -> dict | None:
@@ -228,6 +261,7 @@ def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4,
             result, evidence = UNSURE, f"check failed: {type(error).__name__}"
         checked = datetime.now(timezone.utc)
         result, evidence = confirm_closed(result, evidence, before.get(link["url"], {}), checked)
+        result, evidence = apply_sighting(result, evidence, sightings.get(link["url"], ""))
         now = checked.isoformat(timespec="seconds")
         return {"url": link["url"], "company": link["company"], "title": link["title"], "result": result,
                 "evidence": evidence, "checked_at": now,
