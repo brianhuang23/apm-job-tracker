@@ -809,6 +809,95 @@ class IbmAdapter(Adapter):
         return result
 
 
+class RipplingAdapter(Adapter):
+    """Boards hosted on Rippling's applicant tracker. A role is listed once per location."""
+
+    name = "rippling"
+    URL = "https://api.rippling.com/platform/api/ats/v1/board/{board}/jobs"
+
+    def scan(self, source: Source) -> AdapterResult:
+        result = AdapterResult()
+        board = source.ats_options["board"]
+        rows = self._get_json(self.URL.format(board=quote(board)), result)
+        if not isinstance(rows, list):
+            raise ValueError(f"Rippling board {board} returned no job list")
+        roles: dict[str, dict[str, Any]] = {}
+        locations: dict[str, list[str]] = {}
+        for row in rows:
+            identifier = str(row.get("uuid") or "")
+            if not identifier:
+                continue
+            roles.setdefault(identifier, row)
+            place = normalize_space(str((row.get("workLocation") or {}).get("label") or ""))
+            if place and place not in locations.setdefault(identifier, []):
+                locations[identifier].append(place)
+        result.raw_count = len(roles)
+        for identifier, row in roles.items():
+            title = normalize_space(row.get("name", ""))
+            if not self._keep(title):
+                continue
+            places = locations.get(identifier, [])
+            result.jobs.append(
+                Job(
+                    source_id=source.id,
+                    company=source.name,
+                    title=title,
+                    url=row.get("url") or f"https://ats.rippling.com/{board}/jobs/{identifier}",
+                    location="; ".join(places),
+                    req_id=identifier,
+                    remote=True if places and all("remote" in place.casefold() for place in places) else None,
+                )
+            )
+        return result
+
+
+class PegaAdapter(Adapter):
+    """Pega's public job list.
+
+    robots.txt disallows addresses with a query string, so only the first page (newest
+    roles first) is read. The scan is marked incomplete so older roles are not closed.
+    """
+
+    name = "pega"
+    URL = "https://www.pega.com/about/careers/job-listings"
+    LINK = re.compile(r'href="(?:https://www\.pega\.com)?(/about/careers/(\d+)/[^"?#]+)"', re.IGNORECASE)
+    TITLE = re.compile(r"<h3\b[^>]*>(.*?)</h3>", re.IGNORECASE | re.DOTALL)
+
+    def scan(self, source: Source) -> AdapterResult:
+        result = AdapterResult(complete=False)
+        result.requests += 1
+        text = self.client.fetch(self.URL, {"Accept": "text/html"}).text
+        links = list(self.LINK.finditer(text))
+        if not links:
+            raise ValueError("Pega's job list had no job links")
+        seen: set[str] = set()
+        for index, link in enumerate(links):
+            path, identifier = link.groups()
+            if identifier in seen:
+                continue
+            seen.add(identifier)
+            end = next((item.start() for item in links[index + 1 :] if item.group(2) != identifier), len(text))
+            card = text[link.start() : end]
+            heading = self.TITLE.search(card)
+            title = normalize_space(plain_text(heading.group(1))) if heading else ""
+            if not title:
+                title = " ".join(word.capitalize() for word in path.rsplit("/", 1)[-1].split("-"))
+            place = re.search(r"Location:\s*([^\n<]+)", plain_text(card[card.find(">") + 1 :]))
+            if self._keep(title):
+                result.jobs.append(
+                    Job(
+                        source_id=source.id,
+                        company=source.name,
+                        title=title,
+                        url="https://www.pega.com" + path,
+                        location=normalize_space(place.group(1)) if place else "",
+                        req_id=identifier,
+                    )
+                )
+        result.raw_count = len(seen)
+        return result
+
+
 ADAPTERS: dict[str, type[Adapter]] = {
     adapter.name: adapter
     for adapter in (
@@ -824,6 +913,8 @@ ADAPTERS: dict[str, type[Adapter]] = {
         AtlassianAdapter,
         SitemapAdapter,
         IbmAdapter,
+        RipplingAdapter,
+        PegaAdapter,
         SimplifyAdapter,
     )
 }
@@ -902,6 +993,10 @@ class DescriptionFetcher:
             if match:
                 tenant = host.split(".")[0]
                 return self._workday(host, tenant, match.group(1), match.group(2))
+        if host == "ats.rippling.com":
+            match = re.match(r"^/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/jobs/([0-9a-f-]{36})", path)
+            if match:
+                return self._rippling(match.group(1), match.group(2))
         if host == "jobs.smartrecruiters.com":
             match = re.match(r"^/([^/]+)/(\d+)", path)
             if match:
@@ -954,6 +1049,20 @@ class DescriptionFetcher:
             req_id=str(info.get("jobReqId") or ""),
             country_codes=(country,) if country else (),
             remote=("remote" in str(info.get("remoteType", "")).casefold()) or None,
+        )
+
+    def _rippling(self, board: str, identifier: str) -> DescriptionResult:
+        row = json.loads(
+            self.client.fetch(
+                RipplingAdapter.URL.format(board=quote(board)) + "/" + identifier, {"Accept": "application/json"}
+            ).text
+        )
+        description = row.get("description") or {}
+        text = "\n".join(str(value) for value in description.values() if value) if isinstance(description, dict) else str(description)
+        return DescriptionResult(
+            text=text,
+            location="; ".join(str(item) for item in row.get("workLocations") or []),
+            employment_type=str((row.get("employmentType") or {}).get("id") or ""),
         )
 
     def _smartrecruiters(self, company: str, identifier: str) -> DescriptionResult:

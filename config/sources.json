@@ -692,6 +692,25 @@
       "discovered_via": "manager check-in: linked from amplify.com/careers, board opened in a live browser"
     },
     {
+      "id": "rippling",
+      "name": "Rippling",
+      "tier": "additional",
+      "ats": "rippling",
+      "board": "rippling",
+      "career_url": "https://www.rippling.com/careers/open-roles",
+      "added_on": "2026-12-26",
+      "discovered_via": "manager issue M028; job list opened in a live browser"
+    },
+    {
+      "id": "pegasystems",
+      "name": "Pegasystems",
+      "tier": "additional",
+      "ats": "pega",
+      "career_url": "https://www.pega.com/about/careers/job-listings",
+      "added_on": "2026-12-26",
+      "discovered_via": "manager issue M028; two PM internships were missed"
+    },
+    {
       "id": "ada",
       "name": "Ada",
       "tier": "additional",
