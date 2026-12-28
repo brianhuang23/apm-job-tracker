@@ -179,11 +179,12 @@ PART_TIME_DURING_SCHOOL = re.compile(
 ADVANCED_ONLY_TITLE = re.compile(r"\b(?:mba|m\.?b\.?a\.?|master'?s|masters|ph\.?\s?d|doctoral|graduate\s+student)\b", re.IGNORECASE)
 ADVANCED_REQUIRED = re.compile(
     r"\b(?:(?:currently\s+)?(?:enrolled|pursuing|enrol(?:l)?ment|candidates?\s+for|students?\s+in|working\s+towards?|completing|"
-    r"must\s+be\s+(?:in|pursuing))\s+(?:in\s+)?(?:an?\s+|your\s+)?(?:full[- ]time\s+|accredited\s+|second[- ]year\s+|first[- ]year\s+)?"
-    r"(?:mba|m\.b\.a\.?|master'?s|masters|ph\.?\s?d|doctoral|graduate)(?:\s+(?:degree|program(?:me)?|studies|school))?|"
+    r"must\s+be\s+(?:in|pursuing))\s+(?:full[- ]time\s+)?(?:in\s+)?(?:an?\s+|your\s+)?(?:full[- ]time\s+|accredited\s+|second[- ]year\s+|first[- ]year\s+)?"
+    r"(?:mba|m\.b\.a\.?|master'?s|masters|master\s+of\s+(?:business|science|arts|engineering)|ph\.?\s?d|doctoral|graduate)(?:\s+(?:degree|program(?:me)?|studies|school))?|"
     r"\bmba\s+(?:candidates?|students?|interns?|graduates?|program(?:me)?|summer\s+associates?|"
     r"(?:leadership|rotational|development)\s+(?:\w+\s+)?program(?:me)?)|"
     r"(?:requires?|required|must\s+have)\s+(?:an?\s+)?(?:master'?s|graduate|ph\.?\s?d|mba)\s+degree|"
+    r"master'?s\s+degree\s+(?:or\s+(?:above|higher)(?!,?\s+(?:is\s+)?(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|a\s+plus|an?\s+asset))|required)|"
     r"(?:mba|graduate|master'?s|ph\.?\s?d)\s+students?\s+only)\b",
     re.IGNORECASE,
 )
