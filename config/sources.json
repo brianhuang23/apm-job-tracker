@@ -556,6 +556,21 @@
       "note": "'intern' alone also matches 'International' (575 hits), so the search uses 'internship', which returns every internship in one 100-row page."
     },
     {
+      "id": "jpmorgan",
+      "name": "JPMorganChase",
+      "career_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs",
+      "url_template": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/{id}",
+      "urls": [
+        "https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.workLocation,requisitionList.secondaryLocations&finder=findReqs;siteNumber=CX_1001,limit=100,offset=0,sortBy=POSTING_DATES_DESC,keyword=internship",
+        "https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.workLocation,requisitionList.secondaryLocations&finder=findReqs;siteNumber=CX_1001,limit=100,offset=0,sortBy=POSTING_DATES_DESC,keyword=%22summer%20analyst%22",
+        "https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.workLocation,requisitionList.secondaryLocations&finder=findReqs;siteNumber=CX_1001,limit=100,offset=0,sortBy=POSTING_DATES_DESC,keyword=product%20management%20intern"
+      ],
+      "tier": "additional",
+      "added_on": "2026-12-28",
+      "discovered_via": "manager issue M028; job feed opened in a live browser after an Oracle outage",
+      "note": "JPMorgan calls most undergraduate internships 'Summer Analyst', so that is searched as well."
+    },
+    {
       "id": "sap",
       "name": "SAP",
       "tier": "additional",
