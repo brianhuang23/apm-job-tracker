@@ -48,7 +48,9 @@ class Microsoft(unittest.TestCase):
         microsoft = next(item for item in sources if item["id"] == "microsoft")
         self.assertEqual(microsoft["max_pages"], 1)
         self.assertTrue(microsoft["one_query_per_run"])
-        self.assertEqual(microsoft["queries"][0], "product manager intern")
+        # The second search runs in the afternoon and evening. It uses the title of Microsoft's US role,
+        # because "product manager intern" fills its one page with senior roles.
+        self.assertEqual(microsoft["queries"][1], "product manager internship opportunities")
 
     def test_searches_take_turns(self) -> None:
         source = Source("microsoft", "Microsoft", (), "", ats="microsoft",
