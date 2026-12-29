@@ -196,6 +196,17 @@ MBA_WITH_PRIOR_DEGREE = re.compile(
     r"[;.]\s*(?:an?\s+)?bachelor'?s?\b[^;.]{0,150}\brequired)",
     re.IGNORECASE,
 )
+# "MBA candidates are encouraged to apply" or "a master's degree is an asset" is not a requirement.
+ADVANCED_OPTIONAL = re.compile(
+    r"[^.\n;]{0,60}?\b(?:(?:is|are)\s+(?:also\s+|strongly\s+|highly\s+)?(?:encouraged|welcome|preferred|a\s+plus|"
+    r"(?:considered\s+)?an?\s+asset)|may\s+also\s+apply)\b",
+    re.IGNORECASE,
+)
+# "Pursuing a Bachelor's in <long list>, or a master's/MBA program": the bachelor's can sit far back.
+OR_ADVANCED = re.compile(r"\bor\s+(?:in\s+)?(?:an?\s+)?(?:master'?s\s*/\s*)?$", re.IGNORECASE)
+BACHELOR = re.compile(r"\b(?:bachelor|undergrad)", re.IGNORECASE)
+# iCIMS's own demo board: its page says the jobs are not real.
+DEMO_BOARDS = ("icims.pinpointhq.com",)
 UNDERGRAD_ALLOWED = re.compile(
     r"\b(?:bachelor'?s?|baccalaur\w*|undergrad(?:uate)?s?|b\.?\s?sc?\.?|b\.?\s?a\.?|b\.?\s?comm?\.?|bba|"
     r"college\s+students?|university\s+students?|post[- ]secondary)\b",
@@ -634,6 +645,10 @@ def classify(
     result = Classification(description_available=len(text) >= 200)
     result.term_length = detect_term_length(title, text)
 
+    if any(host in job.url for host in DEMO_BOARDS):
+        result._flag(REJECT, "Demo job board: the posting is not real", job.url)
+        return result
+
     # 0. Role family ---------------------------------------------------------
     category = title_category(title)
     signals = product_signals(text) if text else []
@@ -712,13 +727,16 @@ def classify(
         result._flag(REJECT, "Graduate/MBA-only role (title)", title)
         return result
     if text:
-        advanced = ADVANCED_REQUIRED.search(text)
+        advanced = next((m for m in ADVANCED_REQUIRED.finditer(text) if not ADVANCED_OPTIONAL.match(text, m.end())), None)
         if advanced:
             # An undergraduate alternative only counts when it is offered in the same
             # requirement ("Bachelor's or Master's"), not anywhere in the posting.
             window = text[max(0, advanced.start() - 150) : advanced.end() + 150]
             mba_only = MBA_WITH_PRIOR_DEGREE.match(text, advanced.start()) or MBA_WITH_PRIOR_DEGREE.search(window)
             undergrad = None if mba_only else UNDERGRAD_ALLOWED.search(window)
+            if not undergrad and not mba_only and OR_ADVANCED.search(text[: advanced.start()][-40:]):
+                line_start = text.rfind("\n", 0, advanced.start()) + 1
+                undergrad = BACHELOR.search(text[max(line_start, advanced.start() - 600) : advanced.start()])
             quoted = quote(text, advanced.start(), advanced.end())
             if undergrad:
                 result._flag(ACCEPT, "accepts undergraduate and graduate students", quoted)
