@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 import json
@@ -136,29 +136,39 @@ class Monitor:
         outcomes: list[SourceOutcome] = []
         decisions: Counter[str] = Counter()
         claimed: set[int] = set()
+        refused: list[Source] = []
+
+        def finish(outcome: SourceOutcome) -> None:
+            nonlocal delivered
+            source = outcome.result.source
+            outcomes.append(outcome)
+            counts = Counter(item.result.decision for item in outcome.processed)
+            decisions.update(counts)
+            self._log_source(outcome, counts)
+            if dry_run:
+                return
+            accept_review = counts[ACCEPT] + counts[REVIEW]
+            if self.store.record_source_result(outcome.result, accept_review):
+                health = self.notifier.send_health(outcome.result)
+                if health.errors:
+                    LOGGER.error("Health alert failed: %s", "; ".join(health.errors))
+            self._record(outcome, claimed, run_started)
+            if source.priority and not baseline_only:
+                delivered += self._deliver_pending()
+
         with ThreadPoolExecutor(max_workers=self.concurrency) as executor:
             ordered = sorted(sources, key=lambda source: (not source.priority, not source.must_include))
             futures = {executor.submit(self._check_source, source): source for source in ordered}
             for future in as_completed(futures):
                 source = futures[future]
-                try:
-                    outcome = future.result()
-                except Exception as error:  # Defensive: one broken adapter must not stop the run.
-                    outcome = SourceOutcome(SourceResult(source, (), 0, (str(error),), raw_count=-1, expected_urls=0), [], complete=False)
-                outcomes.append(outcome)
-                counts = Counter(item.result.decision for item in outcome.processed)
-                decisions.update(counts)
-                self._log_source(outcome, counts)
-                if dry_run:
+                outcome = self._outcome(source, future.result)
+                if self._refused(outcome) and not dry_run:
+                    LOGGER.info("%s asked us to slow down; trying once more at the end of the run", source.name)
+                    refused.append(source)
                     continue
-                accept_review = counts[ACCEPT] + counts[REVIEW]
-                if self.store.record_source_result(outcome.result, accept_review):
-                    health = self.notifier.send_health(outcome.result)
-                    if health.errors:
-                        LOGGER.error("Health alert failed: %s", "; ".join(health.errors))
-                self._record(outcome, claimed, run_started)
-                if source.priority and not baseline_only:
-                    delivered += self._deliver_pending()
+                finish(outcome)
+        for source in refused:
+            finish(self._outcome(source, lambda source=source: self._check_source(source)))
 
         self.last_outcomes = outcomes
         succeeded = sum(outcome.result.succeeded for outcome in outcomes)
@@ -185,6 +195,19 @@ class Monitor:
         pending = len(self.store.pending_postings())
         self._log_summary(outcomes, decisions, delivered, pending, skipped)
         return RunSummary(succeeded, failed, matches, delivered, pending, dict(decisions))
+
+    @staticmethod
+    def _outcome(source: Source, check: Callable[[], SourceOutcome]) -> SourceOutcome:
+        try:
+            return check()
+        except Exception as error:  # Defensive: one broken adapter must not stop the run.
+            return SourceOutcome(SourceResult(source, (), 0, (str(error),), raw_count=-1, expected_urls=0), [], complete=False)
+
+    @staticmethod
+    def _refused(outcome: SourceOutcome) -> bool:
+        """A site that allows one search per visit said it was asked too often (HTTP 429)."""
+        result = outcome.result
+        return bool(result.source.ats_options.get("one_query_per_run")) and any("HTTP Error 429" in error for error in result.errors)
 
     def _record(self, outcome: SourceOutcome, claimed: set[int], run_started: str) -> None:
         source = outcome.result.source
