@@ -205,9 +205,10 @@ class Monitor:
 
     @staticmethod
     def _refused(outcome: SourceOutcome) -> bool:
-        """A site that allows one search per visit said it was asked too often (HTTP 429)."""
+        """A site that limits how often it can be searched said it was asked too often (HTTP 429)."""
         result = outcome.result
-        return bool(result.source.ats_options.get("one_query_per_run")) and any("HTTP Error 429" in error for error in result.errors)
+        options = result.source.ats_options
+        return bool(options.get("one_query_per_run") or options.get("retry_if_refused")) and any("HTTP Error 429" in error for error in result.errors)
 
     def _record(self, outcome: SourceOutcome, claimed: set[int], run_started: str) -> None:
         source = outcome.result.source

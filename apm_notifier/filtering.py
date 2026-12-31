@@ -30,7 +30,7 @@ SUMMER_MARKER = re.compile(r"\bsummer\b", re.IGNORECASE)
 STRONG_INTERN_MARKER = re.compile(r"\b(?:intern(?:s|ship)?|co[ -]?op|stagiaire)\b", re.IGNORECASE)
 
 CORE_TITLE = re.compile(
-    r"\b(?:product\s+manag(?:er|ers|ement)|associate\s+product\s+manager|apm|pm|"
+    r"\b(?:product\s+(?:(?:line|portfolio)\s+)?manag(?:er|ers|ement)|associate\s+product\s+manager|apm|pm|"
     r"(?:ai|technical|growth|platform|data)\s+product\s+manager|gestionnaire\s+de\s+produits?|"
     r"chef\s+de\s+produit)\b",
     re.IGNORECASE,

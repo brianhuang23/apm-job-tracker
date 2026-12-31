@@ -30,6 +30,9 @@ class RetryRefused(StoreCase):
         self.assertEqual(asked, ["example", "other", "example"])
         self.assertEqual((summary.sources_ok, summary.sources_failed), (2, 0))
 
+    def test_linkedin_gets_the_same_second_try(self):
+        self.assertEqual(self.run_with([(REFUSED,), ()], retry_if_refused=True)[0].count("example"), 2)
+
     def test_second_refusal_is_reported_and_not_retried(self):
         asked, summary = self.run_with([(REFUSED,), (REFUSED,)], one_query_per_run=True)
         self.assertEqual(asked.count("example"), 2)
