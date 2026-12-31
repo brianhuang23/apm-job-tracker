@@ -453,6 +453,7 @@
         "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?f_C=1337%2C9202023%2C2561065%2C2587638%2C290903%2C39939&keywords=intern&location=United+States&start=0",
         "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?f_C=1337%2C9202023%2C2561065%2C2587638%2C290903%2C39939&keywords=intern&location=Canada&start=0"
       ],
+      "retry_if_refused": true,
       "paginate": true,
       "tier": "additional"
     },
