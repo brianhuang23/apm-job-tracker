@@ -29,6 +29,8 @@ OPEN, CLOSED, UNSURE = "OPEN", "CLOSED", "UNSURE"
 LOOKS_CLOSED = "looks closed, waiting for a second check"
 # A role the scraper read on the company's own board this recently is live, even if its page blocks us.
 SIGHTING_HOURS = 24
+# Simplify usually drops a role once it closes, so a role missing from it this long is worth opening by hand.
+DROPPED_HOURS = 36
 FIELDS = ["url", "company", "title", "result", "evidence", "checked_at", "last_open"]
 CLOSED_PHRASES = (
     "job not found", "page not found", "sorry, not found", "position not found",
@@ -246,10 +248,39 @@ def apply_sighting(result: str, evidence: str, last_seen: str) -> tuple[str, str
     return OPEN, f"listed on the company's own board, read {last_seen[:16]} UTC ({evidence})"
 
 
+def keep_closed_sign(result: str, evidence: str, before: dict) -> tuple[str, str]:
+    """A blocked page says nothing, so it must not erase an earlier sign that the role closed."""
+    if result == UNSURE and before.get("evidence", "").startswith(LOOKS_CLOSED) \
+            and not evidence.startswith(LOOKS_CLOSED) and "role and apply button shown" not in evidence:
+        return UNSURE, before["evidence"]
+    return result, evidence
+
+
+def dropped_listings(matches: Path, now: datetime) -> dict[str, str]:
+    """Links Simplify has stopped listing, with the day it last did. Empty if Simplify itself was not read lately."""
+    if not matches.is_file():
+        return {}
+    last: dict[str, datetime] = {}
+    with matches.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            try:
+                seen = datetime.fromisoformat(row.get("last_seen", ""))
+            except ValueError:
+                continue
+            if row.get("source", "").startswith("Simplify") and seen.tzinfo:
+                url = row["posting_url"].split("?")[0]
+                last[url] = max(seen, last.get(url, seen))
+    limit = timedelta(hours=DROPPED_HOURS)
+    if not last or now - max(last.values()) > limit:
+        return {}
+    return {url: f"{seen:%Y-%m-%d}" for url, seen in last.items() if now - seen > limit}
+
+
 def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4, checker=None) -> dict:
     checker = checker or LinkChecker()
     links, before = load_links(watch, matches, out / "link_status.csv")
     sightings = board_sightings(matches, datetime.now(timezone.utc))
+    dropped = dropped_listings(matches, datetime.now(timezone.utc))
     stop_at = time.monotonic() + minutes * 60
 
     def one(link: dict) -> dict | None:
@@ -261,7 +292,11 @@ def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4,
             result, evidence = UNSURE, f"check failed: {type(error).__name__}"
         checked = datetime.now(timezone.utc)
         result, evidence = confirm_closed(result, evidence, before.get(link["url"], {}), checked)
+        result, evidence = keep_closed_sign(result, evidence, before.get(link["url"], {}))
         result, evidence = apply_sighting(result, evidence, sightings.get(link["url"], ""))
+        gone = dropped.get(link["url"].split("?")[0])
+        if result == UNSURE and gone and "Simplify stopped listing it" not in evidence:
+            evidence += f"; Simplify stopped listing it after {gone}"
         now = checked.isoformat(timespec="seconds")
         return {"url": link["url"], "company": link["company"], "title": link["title"], "result": result,
                 "evidence": evidence, "checked_at": now,
