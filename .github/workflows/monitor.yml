@@ -59,6 +59,10 @@ jobs:
     steps:
       - name: Check out notifier
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # A queued run must start from what the run before it saved, not from the
+          # version that existed when it was asked for.
+          ref: ${{ github.ref_name }}
 
       - name: Restore notification history
         id: restore-state
@@ -108,7 +112,8 @@ jobs:
           git add -A results
           git commit -m "Update job matches $(date -u +%Y-%m-%d)" || echo "Nothing to commit."
           # Something else may have been saved while this run was working.
-          git pull --rebase origin "$GITHUB_REF_NAME"
+          # If both changed the same results file, keep this run's (in a rebase, "theirs").
+          git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
           git push
 
       - name: Send requested cloud test notification
