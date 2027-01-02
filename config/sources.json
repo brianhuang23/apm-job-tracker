@@ -2171,6 +2171,188 @@
       "career_url": "https://vanguard.wd5.myworkdayjobs.com/vanguard_external",
       "added_on": "2026-12-25",
       "discovered_via": "coverage audit; board confirmed in a live browser 2026-12-25"
+    },
+    {
+      "id": "andurilindustries",
+      "name": "Anduril",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "andurilindustries",
+      "career_url": "https://job-boards.greenhouse.io/andurilindustries",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "affirm",
+      "name": "Affirm",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "affirm",
+      "career_url": "https://job-boards.greenhouse.io/affirm",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "chime",
+      "name": "Chime",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "chime",
+      "career_url": "https://job-boards.greenhouse.io/chime",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "sofi",
+      "name": "SoFi",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "sofi",
+      "career_url": "https://job-boards.greenhouse.io/sofi",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "toast",
+      "name": "Toast",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "toast",
+      "career_url": "https://job-boards.greenhouse.io/toast",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "waymo",
+      "name": "Waymo",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "waymo",
+      "career_url": "https://job-boards.greenhouse.io/waymo",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "gusto",
+      "name": "Gusto",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "gusto",
+      "career_url": "https://job-boards.greenhouse.io/gusto",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "verkada",
+      "name": "Verkada",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "verkada",
+      "career_url": "https://job-boards.greenhouse.io/verkada",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "klaviyo",
+      "name": "Klaviyo",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "klaviyo",
+      "career_url": "https://job-boards.greenhouse.io/klaviyo",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "qualtrics",
+      "name": "Qualtrics",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "qualtrics",
+      "career_url": "https://job-boards.greenhouse.io/qualtrics",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "riotgames",
+      "name": "Riot Games",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "riotgames",
+      "career_url": "https://job-boards.greenhouse.io/riotgames",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "twitch",
+      "career_url": "https://job-boards.greenhouse.io/twitch",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "epicgames",
+      "name": "Epic Games",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "epicgames",
+      "career_url": "https://job-boards.greenhouse.io/epicgames",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "squarespace",
+      "name": "Squarespace",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "squarespace",
+      "career_url": "https://job-boards.greenhouse.io/squarespace",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "rubrik",
+      "name": "Rubrik",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "rubrik",
+      "career_url": "https://job-boards.greenhouse.io/rubrik",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "peloton",
+      "name": "Peloton",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "peloton",
+      "career_url": "https://job-boards.greenhouse.io/peloton",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "nuro",
+      "name": "Nuro",
+      "tier": "additional",
+      "ats": "greenhouse",
+      "board": "nuro",
+      "career_url": "https://job-boards.greenhouse.io/nuro",
+      "added_on": "2027-01-02",
+      "discovered_via": "coverage audit after Anduril was missed; board confirmed in a live browser"
+    },
+    {
+      "id": "great-american-insurance",
+      "name": "Great American Insurance Group",
+      "tier": "additional",
+      "ats": "workday",
+      "host": "gaig.wd1.myworkdayjobs.com",
+      "tenant": "gaig",
+      "site": "GAIG_External",
+      "career_url": "https://gaig.wd1.myworkdayjobs.com/GAIG_External",
+      "added_on": "2027-01-02",
+      "discovered_via": "PM internship R10018 found by hand; board opened in a live browser"
     }
   ]
 }
