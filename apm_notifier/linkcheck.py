@@ -256,8 +256,15 @@ def keep_closed_sign(result: str, evidence: str, before: dict) -> tuple[str, str
     return result, evidence
 
 
+def job_key(url: str) -> str:
+    """One job can have links on two sites; a long job number in the path ties them together."""
+    path = url.split("?")[0].split("#")[0].rstrip("/")
+    numbers = re.findall(r"(?<!\d)\d{8,}(?!\d)", path)
+    return numbers[-1] if numbers else path
+
+
 def dropped_listings(matches: Path, now: datetime) -> dict[str, str]:
-    """Links Simplify has stopped listing, with the day it last did. Empty if Simplify itself was not read lately."""
+    """Jobs Simplify has stopped listing (see job_key), with the day it last did. Empty if Simplify itself was not read lately."""
     if not matches.is_file():
         return {}
     last: dict[str, datetime] = {}
@@ -268,7 +275,7 @@ def dropped_listings(matches: Path, now: datetime) -> dict[str, str]:
             except ValueError:
                 continue
             if row.get("source", "").startswith("Simplify") and seen.tzinfo:
-                url = row["posting_url"].split("?")[0]
+                url = job_key(row["posting_url"])
                 last[url] = max(seen, last.get(url, seen))
     limit = timedelta(hours=DROPPED_HOURS)
     if not last or now - max(last.values()) > limit:
@@ -294,7 +301,7 @@ def run(watch: Path, matches: Path, out: Path, minutes: float, workers: int = 4,
         result, evidence = confirm_closed(result, evidence, before.get(link["url"], {}), checked)
         result, evidence = keep_closed_sign(result, evidence, before.get(link["url"], {}))
         result, evidence = apply_sighting(result, evidence, sightings.get(link["url"], ""))
-        gone = dropped.get(link["url"].split("?")[0])
+        gone = dropped.get(job_key(link["url"]))
         if result == UNSURE and gone and "Simplify stopped listing it" not in evidence:
             evidence += f"; Simplify stopped listing it after {gone}"
         now = checked.isoformat(timespec="seconds")

@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from apm_notifier.linkcheck import LOOKS_CLOSED, UNSURE, OPEN, dropped_listings, keep_closed_sign, run
+from apm_notifier.linkcheck import LOOKS_CLOSED, UNSURE, OPEN, dropped_listings, job_key, keep_closed_sign, run
 
 NOW = datetime.now(timezone.utc)
 FIELDS = ["company", "title", "posting_url", "source", "last_seen", "status"]
@@ -44,6 +44,11 @@ class DroppedListings(unittest.TestCase):
             with (Path(folder) / "link_status.csv").open() as handle:
                 rows = {r["url"][-1]: r["evidence"] for r in csv.DictReader(handle)}
             self.assertEqual(["Simplify stopped" in rows[key] for key in "123"], [False, False, True])
+
+    def test_same_job_on_two_sites(self):
+        self.assertEqual(job_key("https://qualcomm.eightfold.ai/careers/job/446720741706"),
+                         job_key("https://careers.qualcomm.com/careers/job/446720741706?hl=en"))
+        self.assertNotEqual(job_key("https://a.com/jobs/12"), job_key("https://b.com/jobs/12"))
 
     def test_blocked_page_keeps_an_earlier_closed_sign(self):
         before = {"evidence": f"{LOOKS_CLOSED}: page is gone"}
